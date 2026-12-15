@@ -1,0 +1,8 @@
+services:
+  trainer:
+    build: .
+    container_name: retro-cam-trainer
+    volumes:
+      - ./dataset:/app/dataset:ro
+      - ./models:/app/models
+    command: python3 src/train_and_test.py
