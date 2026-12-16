@@ -5,6 +5,7 @@ venv/
 
 dataset/
 output/
+captures/
 *.jpg
 *.jpeg
 *.png

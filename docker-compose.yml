@@ -6,3 +6,17 @@ services:
       - ./dataset:/app/dataset:ro
       - ./models:/app/models
     command: python3 src/train_and_test.py
+
+  web:
+    build: .
+    image: retro-cam-caption-web:latest
+    container_name: retro-cam-web
+    working_dir: /app
+    environment:
+      - PYTHONPATH=/app
+      - USE_PICAMERA=0
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+    command: python -m src.web.app
