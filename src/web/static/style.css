@@ -171,10 +171,11 @@ h1 {
   color: var(--accent-2);
 }
 
-.collage-wrap {
-  display: flex;
-  justify-content: center;
-  margin-top: 12px;
+.collage-wrap { margin-top: 12px; overflow-x: auto; }
+canvas {
+  display: block; width: 100%; max-width: 712px; height: auto;
+  margin: 0 auto; border-radius: 10px;
+  border: 1px solid var(--border); background: #fffaf0;
 }
 
 canvas {
