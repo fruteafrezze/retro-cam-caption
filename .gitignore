@@ -1,0 +1,13 @@
+__pycache__/
+*,py[cod]
+.venv/
+venv/
+
+dataset/
+output/
+captures/
+*.jpg
+*.jpeg
+*.png
+
+models/.joblib
