@@ -15,6 +15,18 @@ try:
 except ImportError:
     Picamera2 = None  # type: ignore
 
+try:
+    from src.oled_ui import OledUI
+except Exception:
+    OledUI = None  # type: ignore
+
+
+CAPTION_MAP = {
+    "happy": "it's fun!",
+    "sad": "why so sad?",
+    "neutral": "act cool!",
+}
+
 
 class CameraExpressionService:
     def __init__(
@@ -23,18 +35,41 @@ class CameraExpressionService:
         feature_mode: str = "hog",
         use_picamera: bool = True,
         fallback_webcam_index: int = 0,
+        enable_oled: bool = True,
     ) -> None:
         self.model_path = Path(model_path)
         self.feature_mode = feature_mode
         self.use_picamera = use_picamera and (Picamera2 is not None)
         self.fallback_webcam_index = fallback_webcam_index
+        self.enable_oled = enable_oled
 
         self._lock = threading.Lock()
-        self._model = joblib.load(self.model_path)
+        self._face_resize: Any = None
+        self._model = self._load_model(self.model_path)
         self._picam: Any = None
+        self._oled: Any = None
 
         if self.use_picamera:
             self._init_picamera()
+
+        if self.enable_oled and OledUI is not None:
+            self._init_oled()
+
+    def _load_model(self, path: Path) -> Any:
+        loaded = joblib.load(path)
+        if isinstance(loaded, dict):
+            self._face_resize = loaded.get("face_resize")
+            model = (
+                loaded.get("model")
+                or loaded.get("classifier")
+                or loaded.get("estimator")
+            )
+            if model is None:
+                raise ValueError(
+                    f"Bundle model dict tidak memiliki key model yang dikenali: {list(loaded.keys())}"
+                )
+            return model
+        return loaded
 
     def _init_picamera(self) -> None:
         picam = Picamera2()
@@ -45,12 +80,19 @@ class CameraExpressionService:
         picam.start()
         self._picam = picam
 
+    def _init_oled(self) -> None:
+        try:
+            self._oled = OledUI()
+            self._oled.show_message("RETRO CAM WEB", "Ready to snap!")
+        except Exception as exc:
+            print(f"[WARN] OLED tidak aktif/terdeteksi: {exc}")
+            self._oled = None
+
     def _capture_frame_bgr(self) -> np.ndarray:
         if self.use_picamera and self._picam is not None:
             rgb = self._picam.capture_array()
             return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
-        # Fallback untuk pengujian non-Pi (webcam lokal atau dummy frame)
         cap = cv2.VideoCapture(self.fallback_webcam_index)
         if cap.isOpened():
             ok, frame = cap.read()
@@ -71,7 +113,13 @@ class CameraExpressionService:
         return dummy
 
     def predict_expression(self, frame_bgr: np.ndarray) -> tuple[str, bool]:
-        features = extract_features(frame_bgr, mode=self.feature_mode)
+        try:
+            features = extract_features(
+                frame_bgr, mode=self.feature_mode, target_size=self._face_resize
+            )
+        except TypeError:
+            features = extract_features(frame_bgr, mode=self.feature_mode)
+
         if features is None:
             return "neutral", False
 
@@ -80,15 +128,28 @@ class CameraExpressionService:
             arr = arr.reshape(1, -1)
 
         pred = self._model.predict(arr)[0]
-        label = str(pred)
+        label = str(pred).lower().strip()
         if label not in ("happy", "sad", "neutral"):
             label = "neutral"
         return label, True
+
+    def _update_oled_photo(self, frame_bgr: np.ndarray, expression: str) -> None:
+        if self._oled is None:
+            return
+        try:
+            frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+            caption = CAPTION_MAP.get(expression, "act cool!")
+            self._oled.show_photo_with_caption(
+                frame_rgb, caption=caption, prefix=f"[{expression[:3].upper()}]"
+            )
+        except Exception as exc:
+            print(f"[WARN] Gagal menampilkan ke OLED: {exc}")
 
     def capture_and_classify(self) -> dict[str, Any]:
         with self._lock:
             frame_bgr = self._capture_frame_bgr()
             expression, face_detected = self.predict_expression(frame_bgr)
+            self._update_oled_photo(frame_bgr, expression)
 
             ok, encoded = cv2.imencode(
                 ".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 90]
@@ -107,3 +168,9 @@ class CameraExpressionService:
             if self._picam is not None:
                 self._picam.stop()
                 self._picam = None
+            if self._oled is not None:
+                try:
+                    self._oled.clear()
+                except Exception:
+                    pass
+                self._oled = None
