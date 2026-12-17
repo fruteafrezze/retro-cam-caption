@@ -174,18 +174,21 @@ function drawRoundedRect(x, y, w, h, r) {
 }
 
 // Menggambar gambar penuh 640x480 (rasio 4:3) tanpa cropping berlebih
-function drawFrame4x3(img, x, y, w = SLOT_W, h = SLOT_H, radius = 14) {
+function drawFrame4x3(img, x, y, w = 640, h = 480, radius = 14) {
   ctx.save();
   drawRoundedRect(x, y, w, h, radius);
   ctx.clip();
 
+  if (collageColorMode === "bw") {
+    ctx.filter = "grayscale(100%) contrast(1.08)";
+  }
+
   const imgRatio = img.width / img.height;
-  const targetRatio = w / h; // 4:3 = 1.3333...
+  const targetRatio = w / h;
 
   if (Math.abs(imgRatio - targetRatio) < 0.02) {
     ctx.drawImage(img, x, y, w, h);
   } else {
-    // Fallback "cover" bila gambar sumber punya rasio berbeda
     let sx = 0, sy = 0, sw = img.width, sh = img.height;
     if (imgRatio > targetRatio) {
       sw = img.height * targetRatio;
@@ -381,3 +384,19 @@ resetBtn.addEventListener("click", () => {
 });
 
 startBtn.addEventListener("click", startSessionFlow);
+
+let collageColorMode = "color"; // "color" | "bw"
+const modeBtns = document.querySelectorAll(".mode-btn[data-mode]");
+
+modeBtns.forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (isCapturing) return;
+    collageColorMode = btn.dataset.mode === "bw" ? "bw" : "color";
+    modeBtns.forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === collageColorMode);
+    });
+    if (!resultSection.classList.contains("hidden")) {
+      await renderCollage();
+    }
+  });
+});

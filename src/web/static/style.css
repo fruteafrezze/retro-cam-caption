@@ -188,3 +188,27 @@ canvas {
 .hidden {
   display: none;
 }
+
+.mode-switch {
+  display: inline-flex;
+  background: #171411;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.mode-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--accent-2);
+  color: #141210;
+}
