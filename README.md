@@ -82,7 +82,7 @@ Tampilan dashboard ketika menangkap gambar
 <img src="docs/Screenshot/dashboard-output.png" alt="Halaman Hasil Potret (Output page)" width="1000"/>
 Tampilan dashboard ketika selesai sesi foto
 
-<img src="docs/Screenshot/receipt_0ebe5fa038.png" alt="Hasil Kolase 2 foto (Output)" width="1000"/>
-hasil yang bisa diunduh oleh pengguna dari dashboard dengan sesi 2 foto
-<img src="docs/Screenshot/receipt_e34e7f2216_color.png" alt="Hasil Kolase 3 foto (Output)" width="1000"/>
-hasil yang bisa diunduh oleh pengguna dari dashboard dengan sesi 3 foto 
+| Sesi 2 Foto | Sesi 3 Foto |
+| :---: | :---: |
+| <img src="docs/Screenshot/receipt_0ebe5fa038.png" alt="Hasil Kolase 2 foto (Output)" width="340" /> | <img src="docs/Screenshot/receipt_e34e7f2216_color.png" alt="Hasil Kolase 3 foto (Output)" width="340" /> |
+| Hasil yang bisa diunduh oleh pengguna dari dashboard dengan sesi 2 foto | Hasil yang bisa diunduh oleh pengguna dari dashboard dengan sesi 3 foto |
