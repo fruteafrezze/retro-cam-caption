@@ -1,13 +1,19 @@
 __pycache__/
-*,py[cod]
+*.py[cod]
 .venv/
 venv/
+myenv/
 
 dataset/
 output/
 captures/
+hasil_jepret/
+
 *.jpg
 *.jpeg
 *.png
+!**/Retro-Cam_Logo.jpeg
+!docs/screenshots/**
 
-models/.joblib
+models/*.joblib
+!models/ekspresi_model.joblib
