@@ -4,8 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Retro Cam Photobooth</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-  <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+  <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <div class="container">
@@ -14,7 +13,6 @@
       <span class="badge" id="sessionBadge">Siap mulai</span>
     </header>
 
-    <!-- 1. Landing / Pilih Paket Jepretan -->
     <section class="panel" id="setupSection">
       <div class="controls">
         <span>Pilih jumlah jepretan:</span>
@@ -24,11 +22,10 @@
         <button type="button" class="primary-btn" id="startBtn">Mulai Foto</button>
       </div>
       <p class="status-text" id="setupInfo">
-        Pilih maksimal 3 foto terbaik setelah sesi selesai untuk disusun ke kolase 3 slot.
+        Pilih maksimal 3 foto terbaik setelah sesi selesai untuk disusun ke kolase struk 3 slot (rasio 4:3).
       </p>
     </section>
 
-    <!-- 2. Countdown & Capture -->
     <section class="panel hidden" id="captureSection">
       <div class="countdown-box">
         <div class="countdown-num" id="countdownDisplay">3</div>
@@ -36,17 +33,17 @@
       </div>
     </section>
 
-    <!-- 3. Seleksi Maksimal 3 Foto & Kolase 3 Slot -->
     <section class="panel hidden" id="resultSection">
       <div class="controls" style="justify-content: space-between;">
         <div>
           <strong>Pilih maksimal 3 foto untuk kolase</strong>
           <div class="status-text" id="selectionHint">0 / 3 foto dipilih</div>
         </div>
+
         <div class="controls">
           <div class="mode-switch" role="group" aria-label="Mode warna kolase">
-            <button type="button" class="mode-btn active" data-mode="color">Berwarna</button>
-            <button type="button" class="mode-btn" data-mode="bw">Hitam Putih</button>
+            <button type="button" class="mode-btn active" id="colorModeBtn" data-mode="color">Berwarna</button>
+            <button type="button" class="mode-btn" id="bwModeBtn" data-mode="bw">Hitam Putih</button>
           </div>
           <button type="button" class="secondary-btn" id="downloadCollageBtn">Unduh Kolase (.PNG)</button>
           <a class="primary-btn" id="downloadZipBtn" href="#" download>Unduh Semua Foto (.ZIP)</a>
@@ -57,9 +54,11 @@
       <div class="gallery" id="gallery"></div>
 
       <div class="collage-wrap">
-        <canvas id="collageCanvas" width="712" height="2030"></canvas>
+        <canvas id="collageCanvas" width="712" height="2160"></canvas>
       </div>
     </section>
   </div>
+
+  <script src="/static/script.js"></script>
 </body>
 </html>

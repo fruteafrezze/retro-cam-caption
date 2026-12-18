@@ -23,6 +23,7 @@ def create_app() -> Flask:
     store = SessionStore(base_dir=PROJECT_ROOT / "captures")
 
     use_picamera = os.getenv("USE_PICAMERA", "1").lower() in ("1", "true", "yes")
+    enable_oled = os.getenv("ENABLE_OLED", "1").lower() in ("1", "true", "yes")
     feature_mode = os.getenv("FEATURE_MODE", "hog")
     model_path = Path(
         os.getenv("MODEL_PATH", str(PROJECT_ROOT / "models" / "ekspresi_model.joblib"))
@@ -32,6 +33,7 @@ def create_app() -> Flask:
         model_path=model_path,
         feature_mode=feature_mode,
         use_picamera=use_picamera,
+        enable_oled=enable_oled,
     )
     app.config["CAMERA_SERVICE"] = camera_service
 
@@ -45,6 +47,7 @@ def create_app() -> Flask:
             {
                 "status": "ok",
                 "use_picamera": camera_service.use_picamera,
+                "enable_oled": camera_service.enable_oled,
                 "feature_mode": camera_service.feature_mode,
             }
         )
@@ -72,6 +75,38 @@ def create_app() -> Flask:
             return jsonify({"error": str(exc)}), 404
 
         return jsonify(session)
+
+    @app.post("/api/session/<session_id>/countdown")
+    def trigger_oled_countdown(session_id: str) -> Any:
+        try:
+            store.get_session(session_id)
+            payload = request.get_json(silent=True) or {}
+            seconds = int(payload.get("seconds", 3))
+            seconds = max(1, min(seconds, 10))
+            header = str(payload.get("header", "Siap-siap pose!"))
+            camera_service.start_oled_countdown(seconds=seconds, header=header)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        except KeyError as exc:
+            return jsonify({"error": str(exc)}), 404
+        except Exception as exc:
+            return jsonify({"error": f"Gagal memulai countdown OLED: {exc}"}), 500
+
+        return jsonify({"status": "ok", "seconds": seconds})
+
+    @app.post("/api/session/<session_id>/oled/reset")
+    def reset_oled_status(session_id: str) -> Any:
+        try:
+            store.get_session(session_id)
+            camera_service.reset_oled_to_ready()
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        except KeyError as exc:
+            return jsonify({"error": str(exc)}), 404
+        except Exception as exc:
+            return jsonify({"error": f"Gagal mereset OLED: {exc}"}), 500
+
+        return jsonify({"status": "ok"})
 
     @app.post("/api/session/<session_id>/capture")
     def capture_photo(session_id: str) -> Any:
@@ -149,8 +184,8 @@ def create_app() -> Flask:
 
 if __name__ == "__main__":
     flask_app = create_app()
-    # Jalankan dari root repo: python -m src.web.app
-    # Saat uji di PC non-Pi: USE_PICAMERA=0 python -m src.web.app
+    # Jalankan dari root repo: python3 -m src.web.app
+    # Saat uji di PC non-Pi: USE_PICAMERA=0 ENABLE_OLED=0 python3 -m src.web.app
     host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", "5000"))
     try:
