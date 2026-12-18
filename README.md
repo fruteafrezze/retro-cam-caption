@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/web/static/asset/Retro-Cam_Logo.jpeg" alt="Retro-Cam Logo" width="240" />
+  <img src="code/src/web/static/asset/Retro-Cam_Logo.jpeg" alt="Retro-Cam Logo" width="240" />
 </p>
 
 # Retro Caption Cam — Kamera Mini OLED & Web Photobooth
