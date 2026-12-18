@@ -61,6 +61,7 @@ retro-caption-cam/
 │   └── ekspresi_model.joblib
 ├── dataset/                   # (diabaikan Git) foto hasil pengumpulan per kelas
 └── hasil_jepret/              # (diabaikan Git) hasil foto & prediksi saat aplikasi jalan
+```
 
 ## Tangkapan Layar & Output
 
