@@ -68,7 +68,7 @@ retro-caption-cam/
 ### | Tampilan Awal / Paket Foto |
 <img src="docs/Screenshot/dashboard-awal.png" alt="Halaman awal (landing page)" width="1000"/>
 Untuk tampilan awal dari Retro Cam Caption
-| :--- | :--- |
+
 
 ### | Countdown & Capture |
 <img src="docs/Screenshot/countdown-snap1.png" alt="Tampilan Hitung Mundur (Countdown)" width="1000"/>
@@ -76,7 +76,7 @@ Tampilan untuk hitung mundur sebelum camera menangkap gambar.
 
 <img src="docs/Screenshot/countdown-snap2.png" alt="Tampilan Potret (Capture)" width="1000"/>
 Tampilan dashboard ketika menangkap gambar
-| :--- | :--- |
+
  
 ### | Seleksi & Struk Receipt |
 <img src="docs/Screenshot/dashboard-output.png" alt="Halaman Hasil Potret (Output page)" width="1000"/>
