@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -36,14 +37,18 @@ class CameraExpressionService:
         use_picamera: bool = True,
         fallback_webcam_index: int = 0,
         enable_oled: bool = True,
+        warmup_seconds: float = 1.5,
     ) -> None:
         self.model_path = Path(model_path)
         self.feature_mode = feature_mode
         self.use_picamera = use_picamera and (Picamera2 is not None)
         self.fallback_webcam_index = fallback_webcam_index
         self.enable_oled = enable_oled
+        self.warmup_seconds = warmup_seconds
 
         self._lock = threading.Lock()
+        self._oled_lock = threading.Lock()
+        self._oled_cancel = threading.Event()
         self._face_resize: Any = None
         self._model = self._load_model(self.model_path)
         self._picam: Any = None
@@ -78,15 +83,64 @@ class CameraExpressionService:
         )
         picam.configure(config)
         picam.start()
+        if self.warmup_seconds > 0:
+            time.sleep(self.warmup_seconds)
         self._picam = picam
 
     def _init_oled(self) -> None:
         try:
             self._oled = OledUI()
-            self._oled.show_message("RETRO CAM WEB", "Ready to snap!")
+            with self._oled_lock:
+                self._oled.show_message("RETRO CAM WEB", "Ready to snap!")
         except Exception as exc:
             print(f"[WARN] OLED tidak aktif/terdeteksi: {exc}")
             self._oled = None
+
+    def _run_oled_countdown(
+        self, seconds: int, header: str, cancel_event: threading.Event
+    ) -> None:
+        if self._oled is None:
+            return
+        try:
+            for sisa in range(seconds, 0, -1):
+                if cancel_event.is_set():
+                    return
+                with self._oled_lock:
+                    if cancel_event.is_set():
+                        return
+                    self._oled.show_message(header, f"       {sisa}")
+                if cancel_event.wait(timeout=1.0):
+                    return
+
+            if not cancel_event.is_set():
+                with self._oled_lock:
+                    if not cancel_event.is_set():
+                        self._oled.show_message("SNAP!", "Ambil foto...")
+        except Exception as exc:
+            print(f"[WARN] Gagal menampilkan countdown OLED: {exc}")
+
+    def start_oled_countdown(
+        self, seconds: int = 3, header: str = "Siap-siap pose!"
+    ) -> None:
+        self._oled_cancel.set()
+        new_event = threading.Event()
+        self._oled_cancel = new_event
+        threading.Thread(
+            target=self._run_oled_countdown,
+            args=(seconds, header, new_event),
+            daemon=True,
+        ).start()
+
+    def reset_oled_to_ready(self) -> None:
+        # Hentikan countdown yang mungkin masih berjalan, lalu kembalikan layar ke status siap
+        self._oled_cancel.set()
+        if self._oled is None:
+            return
+        try:
+            with self._oled_lock:
+                self._oled.show_message("RETRO CAM WEB", "Ready to snap!")
+        except Exception as exc:
+            print(f"[WARN] Gagal mereset tampilan OLED: {exc}")
 
     def _capture_frame_bgr(self) -> np.ndarray:
         if self.use_picamera and self._picam is not None:
@@ -139,14 +193,18 @@ class CameraExpressionService:
         try:
             frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
             caption = CAPTION_MAP.get(expression, "act cool!")
-            self._oled.show_photo_with_caption(
-                frame_rgb, caption=caption, prefix=f"[{expression[:3].upper()}]"
-            )
+            with self._oled_lock:
+                self._oled.show_photo_with_caption(
+                    frame_rgb, caption=caption, prefix=f"[{expression[:3].upper()}]"
+                )
         except Exception as exc:
             print(f"[WARN] Gagal menampilkan ke OLED: {exc}")
 
     def capture_and_classify(self) -> dict[str, Any]:
         with self._lock:
+            # Hentikan countdown OLED yang berjalan agar tidak menimpa hasil foto
+            self._oled_cancel.set()
+
             frame_bgr = self._capture_frame_bgr()
             expression, face_detected = self.predict_expression(frame_bgr)
             self._update_oled_photo(frame_bgr, expression)
@@ -164,13 +222,15 @@ class CameraExpressionService:
             }
 
     def close(self) -> None:
+        self._oled_cancel.set()
         with self._lock:
             if self._picam is not None:
                 self._picam.stop()
                 self._picam = None
             if self._oled is not None:
-                try:
-                    self._oled.clear()
-                except Exception:
-                    pass
+                with self._oled_lock:
+                    try:
+                        self._oled.clear()
+                    except Exception:
+                        pass
                 self._oled = None

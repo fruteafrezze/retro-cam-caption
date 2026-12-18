@@ -2,18 +2,25 @@ const MAX_SLOTS = 3;
 const BONUS_PHOTO_URL = "/static/asset/Retro-Cam_Logo.jpeg";
 
 // ---- Dimensi kolase (satu sumber kebenaran) ----
-const SLOT_W = 640;          // lebar tiap foto
-const SLOT_H = 480;          // tinggi tiap foto (rasio 4:3)
-const SLOT_GAP = 16;         // jarak antar foto
-const MARGIN_X = 36;         // margin kiri & kanan
-const COLLAGE_W = MARGIN_X * 2 + SLOT_W;   // = 712, foto pas di dalam kanvas
-const COLLAGE_H = 2030;      // header 314 + 3 foto + footer, plus margin bawah
+const SLOT_W = 640;                        // lebar tiap foto
+const SLOT_H = 480;                        // tinggi tiap foto (rasio 4:3)
+const SLOT_GAP = 16;                       // jarak antar foto
+const MARGIN_X = 36;                       // margin kiri & kanan
+const COLLAGE_W = MARGIN_X * 2 + SLOT_W; // = 712
+const COLLAGE_H = 2160;                    // cukup untuk header + 3x480 + footer & barcode
+
+const EXPRESSION_CAPTION_MAP = {
+  happy: "keep on smile!",
+  sad: "why so sad?",
+  neutral: "Act, cool!",
+};
 
 let selectedShotCount = 3;
 let currentSessionId = null;
 let capturedPhotos = [];
 let selectedIds = new Set();
 let isCapturing = false;
+let collageColorMode = "color"; // "color" | "bw"
 let renderToken = 0;
 
 const shotBtns = document.querySelectorAll(".shot-btn[data-shots]");
@@ -25,15 +32,20 @@ const captureStatus = document.getElementById("captureStatus");
 const sessionBadge = document.getElementById("sessionBadge");
 const galleryEl = document.getElementById("gallery");
 const selectionHint = document.getElementById("selectionHint");
+const modeBtns = document.querySelectorAll(".mode-btn[data-mode]");
 const downloadZipBtn = document.getElementById("downloadZipBtn");
 const downloadCollageBtn = document.getElementById("downloadCollageBtn");
 const resetBtn = document.getElementById("resetBtn");
 const canvas = document.getElementById("collageCanvas");
 const ctx = canvas.getContext("2d");
 
-// Ukuran kanvas diatur dari JS agar tidak bisa tidak sinkron dengan atribut di HTML.
 canvas.width = COLLAGE_W;
 canvas.height = COLLAGE_H;
+
+function getCaptionForExpression(expression) {
+  const key = String(expression || "neutral").toLowerCase().trim();
+  return EXPRESSION_CAPTION_MAP[key] || EXPRESSION_CAPTION_MAP.neutral;
+}
 
 shotBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -41,6 +53,19 @@ shotBtns.forEach((btn) => {
     shotBtns.forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     selectedShotCount = Number(btn.dataset.shots);
+  });
+});
+
+modeBtns.forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (isCapturing) return;
+    collageColorMode = btn.dataset.mode === "bw" ? "bw" : "color";
+    modeBtns.forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === collageColorMode);
+    });
+    if (!resultSection.classList.contains("hidden")) {
+      await renderCollage();
+    }
   });
 });
 
@@ -68,6 +93,17 @@ function pickInitialSelection(photos) {
   return new Set(sorted.slice(0, MAX_SLOTS).map((p) => p.photo_id));
 }
 
+async function resetOledAfterSession(sessionId) {
+  if (!sessionId) return;
+  try {
+    await fetch(`/api/session/${sessionId}/oled/reset`, {
+      method: "POST",
+    });
+  } catch (_) {
+    // Abaikan jika OLED tidak aktif
+  }
+}
+
 async function startSessionFlow() {
   if (isCapturing) return;
   isCapturing = true;
@@ -93,6 +129,16 @@ async function startSessionFlow() {
 
     for (let i = 1; i <= selectedShotCount; i++) {
       captureStatus.textContent = `Foto ${i} dari ${selectedShotCount} — bersiap...`;
+
+      fetch(`/api/session/${currentSessionId}/countdown`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          seconds: 3,
+          header: `Foto ${i}/${selectedShotCount} pose!`,
+        }),
+      }).catch(() => {});
+
       for (let c = 3; c >= 1; c--) {
         countdownDisplay.textContent = String(c);
         await sleep(1000);
@@ -111,12 +157,16 @@ async function startSessionFlow() {
       await sleep(450);
     }
 
+    // Kembalikan OLED ke tampilan awal setelah seluruh foto sesi selesai diambil
+    await resetOledAfterSession(currentSessionId);
+
     selectedIds = pickInitialSelection(capturedPhotos);
     captureSection.classList.add("hidden");
     resultSection.classList.remove("hidden");
     renderGallery();
     await renderCollage();
   } catch (err) {
+    await resetOledAfterSession(currentSessionId);
     alert(`Terjadi kesalahan: ${err.message}`);
     captureSection.classList.add("hidden");
   } finally {
@@ -173,7 +223,6 @@ function drawRoundedRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Menggambar gambar penuh 640x480 (rasio 4:3) tanpa cropping berlebih
 function drawFrame4x3(img, x, y, w = 640, h = 480, radius = 14) {
   ctx.save();
   drawRoundedRect(x, y, w, h, radius);
@@ -236,24 +285,19 @@ function drawBarcode(centerX, topY, height, scale = 2.5) {
 }
 
 async function renderCollage() {
-  // Token mencegah render lama menimpa render baru saat user klik cepat.
   const token = ++renderToken;
 
   const chosen = capturedPhotos
     .filter((p) => selectedIds.has(p.photo_id))
     .slice(0, MAX_SLOTS);
 
-  // Muat SEMUA gambar dulu (paralel), baru menggambar secara sinkron.
   const [photoImgs, bonusImg] = await Promise.all([
     Promise.all(chosen.map((p) => loadImage(p.url).catch(() => null))),
     chosen.length === 2
-      ? loadImage(BONUS_PHOTO_URL).catch((err) => {
-          console.warn("Gagal memuat foto bonus:", err);
-          return null;
-        })
+      ? loadImage(BONUS_PHOTO_URL).catch(() => null)
       : Promise.resolve(null),
   ]);
-  if (token !== renderToken) return; // ada render yang lebih baru
+  if (token !== renderToken) return;
 
   ctx.fillStyle = "#fbfaf7";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -264,14 +308,24 @@ async function renderCollage() {
     if (photo) {
       slotItems.push({
         no: `${slot + 1}.`,
-        caption: (photo.expression || "CAPTURED").toUpperCase(),
+        caption: getCaptionForExpression(photo.expression),
         qty: "1",
         price: "FREE",
       });
     } else if (chosen.length === 2 && slot === 2) {
-      slotItems.push({ no: "3.", caption: "RETRO CAM BONUS", qty: "1", price: "GIFT" });
+      slotItems.push({
+        no: "3.",
+        caption: "retro cam bonus!",
+        qty: "1",
+        price: "GIFT",
+      });
     } else {
-      slotItems.push({ no: `${slot + 1}.`, caption: "EMPTY SLOT", qty: "0", price: "-" });
+      slotItems.push({
+        no: `${slot + 1}.`,
+        caption: "empty slot",
+        qty: "0",
+        price: "-",
+      });
     }
   }
 
@@ -372,31 +426,17 @@ async function renderCollage() {
 
 downloadCollageBtn.addEventListener("click", () => {
   const link = document.createElement("a");
-  link.download = `collage_${currentSessionId || "session"}.png`;
+  const suffix = collageColorMode === "bw" ? "bw" : "color";
+  link.download = `receipt_${currentSessionId || "session"}_${suffix}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 });
 
 resetBtn.addEventListener("click", () => {
   if (isCapturing) return;
+  resetOledAfterSession(currentSessionId);
   resultSection.classList.add("hidden");
   sessionBadge.textContent = "Siap mulai";
 });
 
 startBtn.addEventListener("click", startSessionFlow);
-
-let collageColorMode = "color"; // "color" | "bw"
-const modeBtns = document.querySelectorAll(".mode-btn[data-mode]");
-
-modeBtns.forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    if (isCapturing) return;
-    collageColorMode = btn.dataset.mode === "bw" ? "bw" : "color";
-    modeBtns.forEach((b) => {
-      b.classList.toggle("active", b.dataset.mode === collageColorMode);
-    });
-    if (!resultSection.classList.contains("hidden")) {
-      await renderCollage();
-    }
-  });
-});

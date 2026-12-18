@@ -22,7 +22,7 @@ body {
 }
 
 .container {
-  max-width: 920px;
+  max-width: 960px;
   margin: 0 auto;
 }
 
@@ -67,7 +67,8 @@ h1 {
   flex-wrap: wrap;
 }
 
-.shot-btn {
+.shot-btn,
+.mode-btn {
   background: transparent;
   color: var(--ink);
   border: 1px solid var(--border);
@@ -77,10 +78,25 @@ h1 {
   font-weight: 600;
 }
 
-.shot-btn.active {
+.shot-btn.active,
+.mode-btn.active {
   background: var(--accent-2);
   color: #141210;
   border-color: var(--accent-2);
+}
+
+.mode-switch {
+  display: inline-flex;
+  gap: 6px;
+  background: #171411;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.mode-btn {
+  padding: 7px 12px;
+  font-size: 0.85rem;
 }
 
 .primary-btn {
@@ -131,7 +147,7 @@ h1 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .photo-card {
@@ -171,44 +187,19 @@ h1 {
   color: var(--accent-2);
 }
 
-.collage-wrap { margin-top: 12px; overflow-x: auto; }
-canvas {
-  display: block; width: 100%; max-width: 712px; height: auto;
-  margin: 0 auto; border-radius: 10px;
-  border: 1px solid var(--border); background: #fffaf0;
+.collage-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
 }
 
 canvas {
   max-width: 100%;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: #fffaf0;
+  background: #fbfaf7;
 }
 
 .hidden {
   display: none;
-}
-
-.mode-switch {
-  display: inline-flex;
-  background: #171411;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 3px;
-  gap: 3px;
-}
-
-.mode-btn {
-  background: transparent;
-  color: var(--muted);
-  border: none;
-  padding: 7px 12px;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mode-btn.active {
-  background: var(--accent-2);
-  color: #141210;
 }
