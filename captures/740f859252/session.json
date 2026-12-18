@@ -1,0 +1,30 @@
+{
+  "session_id": "740f859252",
+  "shot_count": 3,
+  "photos": [
+    {
+      "photo_id": "p_01",
+      "index": 1,
+      "filename": "shot_01.jpg",
+      "url": "/api/session/740f859252/photos/shot_01.jpg",
+      "expression": "neutral",
+      "face_detected": false
+    },
+    {
+      "photo_id": "p_02",
+      "index": 2,
+      "filename": "shot_02.jpg",
+      "url": "/api/session/740f859252/photos/shot_02.jpg",
+      "expression": "neutral",
+      "face_detected": false
+    },
+    {
+      "photo_id": "p_03",
+      "index": 3,
+      "filename": "shot_03.jpg",
+      "url": "/api/session/740f859252/photos/shot_03.jpg",
+      "expression": "neutral",
+      "face_detected": false
+    }
+  ]
+}

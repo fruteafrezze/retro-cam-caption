@@ -1,0 +1,22 @@
+{
+  "session_id": "20730d75b0",
+  "shot_count": 2,
+  "photos": [
+    {
+      "photo_id": "p_01",
+      "index": 1,
+      "filename": "shot_01.jpg",
+      "url": "/api/session/20730d75b0/photos/shot_01.jpg",
+      "expression": "neutral",
+      "face_detected": false
+    },
+    {
+      "photo_id": "p_02",
+      "index": 2,
+      "filename": "shot_02.jpg",
+      "url": "/api/session/20730d75b0/photos/shot_02.jpg",
+      "expression": "neutral",
+      "face_detected": false
+    }
+  ]
+}
