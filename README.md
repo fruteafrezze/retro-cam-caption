@@ -4,7 +4,7 @@
 
 # Retro Caption Cam — Kamera Mini OLED & Web Photobooth
 
-Sistem *photobooth* berbasis **Raspberry Pi 5** yang menggabungkan kamera **OV5647**, layar **OLED I2C**, klasifikasi ekspresi lokal (`scikit-learn` / `joblib`), dan antarmuka web **Flask** untuk menghasilkan kolase struk (*receipt photo strip*) secara mandiri di jaringan lokal[cite: 6, 7, 8, 9, 10, 11, 12].
+Sistem *photobooth* berbasis **Raspberry Pi 5** yang menggabungkan kamera **OV5647**, layar **OLED I2C**, klasifikasi ekspresi lokal (`scikit-learn` / `joblib`), dan antarmuka web **Flask** untuk menghasilkan kolase struk (*receipt photo strip*) secara mandiri di jaringan lokal.
 
 ## Dokumentasi & Laporan
 - **Laporan Kerja (PDF):** [Unduh / Lihat Laporan UAS PDF](ISI_LINK_PDF_LAPORAN_DI_SINI) *(unggah ke GitHub Releases atau penyimpanan yang dapat diakses penilai)*
@@ -15,22 +15,22 @@ Sistem *photobooth* berbasis **Raspberry Pi 5** yang menggabungkan kamera **OV56
 
 ## Fitur Utama
 - **Sinkronisasi Countdown & Reset OLED:** Menampilkan hitung mundur pada layar OLED I2C sebelum *capture* dan mengembalikan tampilan ke status siap pakai setelah sesi selesai.
-- **Klasifikasi Ekspresi Lokal:** Menggunakan model `models/ekspresi_model.joblib` (hasil *pipeline* `collect_data.py`, `features.py`, dan `train_and_test.py`)[cite: 7].
-- **Web Photobooth (Flask):** Pemilihan paket jepretan (2, 3, atau 5 foto), seleksi maksimal 3 foto untuk kolase struk rasio 4:3 (`712x2160`), saklar mode **Berwarna / Hitam Putih**, ekspor kolase `.PNG`, serta unduhan arsip `.ZIP`[cite: 8, 9].
-- **Fallback Aman:** Menyediakan *placeholder* bingkai saat kamera tidak tersedia (misalnya `NO CAMERA — TEST FRAME` pada pengujian UI) dan aset bonus/logo di `src/web/static/asset/Retro-Cam_Logo.jpeg`[cite: 6, 9].
+- **Klasifikasi Ekspresi Lokal:** Menggunakan model `models/ekspresi_model.joblib` (hasil *pipeline* `collect_data.py`, `features.py`, dan `train_and_test.py`).
+- **Web Photobooth (Flask):** Pemilihan paket jepretan (2, 3, atau 5 foto), seleksi maksimal 3 foto untuk kolase struk rasio 4:3 (`712x2160`), saklar mode **Berwarna / Hitam Putih**, ekspor kolase `.PNG`, serta unduhan arsip `.ZIP`.
+- **Fallback Aman:** Menyediakan *placeholder* bingkai saat kamera tidak tersedia (misalnya `NO CAMERA — TEST FRAME` pada pengujian UI) dan aset bonus/logo di `src/web/static/asset/Retro-Cam_Logo.jpeg`.
 
 ## Cara Kerja
-1. **Inisialisasi Sesi:** Pengguna memilih jumlah jepretan di *dashboard* web lalu memulai sesi (`POST /api/session/start`)[cite: 8].
-2. **Countdown & Capture:** *Timer* berjalan di web dan disinkronkan ke OLED sebelum kamera OV5647 mengambil *frame*[cite: 10, 11, 12].
-3. **Prediksi & Caption:** *Frame* diproses untuk memprediksi ekspresi (`happy`, `sad`, `neutral`) dan dipetakan ke caption[cite: 7, 9].
+1. **Inisialisasi Sesi:** Pengguna memilih jumlah jepretan di *dashboard* web lalu memulai sesi (`POST /api/session/start`).
+2. **Countdown & Capture:** *Timer* berjalan di web dan disinkronkan ke OLED sebelum kamera OV5647 mengambil *frame*.
+3. **Prediksi & Caption:** *Frame* diproses untuk memprediksi ekspresi (`happy`, `sad`, `neutral`) dan dipetakan ke caption.
 4. **Reset OLED & Kolase Struk:** Setelah sesi selesai, OLED di-reset ke tampilan awal; pengguna memilih hingga 3 foto untuk dirender menjadi struk `.PNG` atau mengunduh seluruh foto sesi dalam `.ZIP`[cite: 9].
 
 ## Komponen & Teknologi Utama
 - **Komputasi Utama:** Raspberry Pi 5
 - **Input & Sensor:** Modul Kamera OV5647 (`picamera2` / `libcamera`)
 - **Output Lokal:** Layar OLED I2C (`src/oled_ui.py`)
-- **Backend & Frontend:** Python, Flask, HTML/CSS, JavaScript (`script.js`)[cite: 7, 8, 9]
-- **Machine Learning:** OpenCV, `scikit-learn`, `joblib` (`models/ekspresi_model.joblib`); Dockerfile & `docker-compose.yml` untuk alur *training*[cite: 7]
+- **Backend & Frontend:** Python, Flask, HTML/CSS, JavaScript (`script.js`)
+- **Machine Learning:** OpenCV, `scikit-learn`, `joblib` (`models/ekspresi_model.joblib`); Dockerfile & `docker-compose.yml` untuk alur *training*
 
 ## Struktur Berkas
 ```text
